@@ -1,0 +1,31 @@
+{
+  "schema": {
+    "type": "object",
+    "properties": {
+      "devices": {
+        "title": "Device IP Addresses",
+        "type": "array",
+        "description": "One IP address per line. Leave empty to scan automatically.",
+        "discover": {
+          "action": "discover",
+          "params": {},
+          "valueKey": "ip",
+          "labelKey": "name",
+          "hint": "Tap Scan to find Shelly devices on the network"
+        },
+        "items": {
+          "type": "string"
+        }
+      },
+      "pollInterval": {
+        "title": "Poll Interval (seconds)",
+        "type": "integer",
+        "default": 10,
+        "minimum": 5,
+        "maximum": 3600,
+        "description": "How often to poll Shelly devices for state updates.",
+        "advanced": true
+      }
+    }
+  }
+}

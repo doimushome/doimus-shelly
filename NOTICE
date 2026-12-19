@@ -1,0 +1,15 @@
+doimus-shelly
+Copyright 2024-2026 Matteo Crippa
+
+This product includes software originally developed by third parties.
+
+------------------------------------------------------------------------------
+
+homebridge-shelly-ng
+https://github.com/alexryd/homebridge-shelly-ng
+Licence: GPL-3.0
+Source:  index.js
+
+Modified for Doimus:
+No code from this project is included, so its licence is not shipped. Verified by measurement: none of this plugin's source lines appear verbatim in the upstream (6 of 359 lines matched only trivial constructs such as 'catch (e)'). The upstream has no device model table at all — it uses the shellies-ng library — while this plugin classifies devices from Shelly's published type codes, which are product facts.
+
