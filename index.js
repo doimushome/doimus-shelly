@@ -94,6 +94,14 @@ function buildDeviceId(mac, suffix) {
   return "shelly-" + m + (suffix ? "-" + suffix : "");
 }
 
+function deviceLabel(info, deviceType) {
+  return info.name || info.hostname || deviceType.model || "Shelly Device";
+}
+
+function batteryFields(status) {
+  return { battery: status.bat.value, battery_low: status.bat.value < 20 };
+}
+
 // Declarative UI descriptor for power-monitoring devices — renders the
 // energy readouts as labelled rows instead of the generic key/value list.
 function energyDescriptor(capabilities) {
@@ -179,8 +187,7 @@ function parseStatus(cat, m, status) {
       if (raw !== null) update.contact = raw !== "open" && raw !== "1";
     }
     if (status.bat && status.bat.value !== undefined) {
-      update.battery = status.bat.value;
-      update.battery_low = status.bat.value < 20;
+      Object.assign(update, batteryFields(status));
     }
     return update;
   }
@@ -213,9 +220,7 @@ function updateDeviceState(deviceId, m, status, api) {
 // What a sensor is registered with when it does not report the value: the
 // poll only ever sends what the device actually reported.
 function sensorDefaults(cat, status) {
-  const battery = status.bat
-    ? { battery: status.bat.value, battery_low: status.bat.value < 20 }
-    : { battery: 100, battery_low: false };
+  const battery = status.bat ? batteryFields(status) : { battery: 100, battery_low: false };
   if (cat === "sensor-ht") return { temperature: 0, humidity: 0, ...battery };
   if (cat === "sensor-motion") {
     return { motion: false, temperature: 0, ...battery };
@@ -260,9 +265,7 @@ async function fetchAndRegisterDevice(host, api) {
         pm,
         relayIndex: i,
       };
-      const name =
-        (info.name || info.hostname || deviceType.model || "Shelly Device") +
-        nameSuffix;
+      const name = deviceLabel(info, deviceType) + nameSuffix;
 
       const metered = isOutlet || pm;
       const type = metered ? "outlet" : "switch";
@@ -285,7 +288,7 @@ async function fetchAndRegisterDevice(host, api) {
     const sid = buildDeviceId(mac);
     const m = { ip: host, cat: "light" };
     const l = (status.lights || [])[0] || {};
-    const name = info.name || info.hostname || deviceType.model || "Shelly Device";
+    const name = deviceLabel(info, deviceType);
 
     const state = { on: false, ...(parseStatus(m.cat, m, status) || {}) };
     const capabilities = ["on", "brightness"];
@@ -300,7 +303,7 @@ async function fetchAndRegisterDevice(host, api) {
     cat === "sensor-contact"
   ) {
     const sid = buildDeviceId(mac, "sensor");
-    const name = info.name || info.hostname || deviceType.model || "Shelly Device";
+    const name = deviceLabel(info, deviceType);
 
     let capabilities;
     const m = { ip: host, cat };
@@ -325,7 +328,7 @@ async function fetchAndRegisterDevice(host, api) {
   } else if (cat === "sensor-em") {
     const emeters = status.emeters || [];
     const ch = deviceType.channels || emeters.length || 2;
-    const name = info.name || info.hostname || deviceType.model || "Shelly Device";
+    const name = deviceLabel(info, deviceType);
 
     for (let i = 0; i < ch && i < emeters.length; i++) {
       const m = { ip: host, cat: "sensor-em", channel: i };
@@ -444,14 +447,11 @@ async function discoverShellyCandidates(budgetMs = DEFAULT_BUDGET_MS) {
     for (let i = 1; i <= 254; i++) ips.push(prefix + "." + i);
 
     const found = [];
-    const seen = new Set();
     for (let i = 0; i < ips.length; i += BATCH) {
       if (Date.now() >= deadline) break;
       const batch = ips.slice(i, i + BATCH);
       const results = await Promise.all(batch.map(probeShelly));
-      for (const r of results) {
-        if (r && !seen.has(r.ip)) { seen.add(r.ip); found.push(r); }
-      }
+      for (const r of results) if (r) found.push(r);
     }
 
     // Devices found on this subnet end the search; the remaining subnets
