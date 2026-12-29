@@ -1,6 +1,6 @@
 {
   "name": "doimus-shelly",
-  "version": "0.0.3",
+  "version": "0.0.4",
   "description": "Doimus plugin for Shelly smart relays and sensors",
   "license": "MIT",
   "author": "Matteo Crippa",
